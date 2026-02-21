@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Category {
+  id              String           @id @default(cuid())
+  name            String           @unique
+  color           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  expenses        Expense[]
+  categoryBudgets CategoryBudget[]
+}
+
+model MonthBudget {
+  id              String           @id @default(cuid())
+  month           String           @unique // Format: YYYY-MM
+  totalLimit      Float
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  categoryBudgets CategoryBudget[]
+}
+
+model CategoryBudget {
+  id            String      @id @default(cuid())
+  monthBudgetId String
+  categoryId    String
+  limit         Float
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  monthBudget   MonthBudget @relation(fields: [monthBudgetId], references: [id], onDelete: Cascade)
+  category      Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([monthBudgetId, categoryId])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  date        DateTime
+  description String
+  amount      Float
+  categoryId  String
+  month       String // Format: YYYY-MM (derived from date)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([month])
+  @@index([categoryId])
+}
+
+model Account {
+  id               String            @id @default(cuid())
+  name             String
+  type             String // checking, savings, registered, credit, other
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  accountSnapshots AccountSnapshot[]
+}
+
+model AccountSnapshot {
+  id        String   @id @default(cuid())
+  accountId String
+  date      DateTime
+  balance   Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, date])
+}
+
+model StagedExpense {
+  id          String    @id @default(cuid())
+  date        DateTime?
+  description String
+  amount      Float
+  categoryId  String?
+  reviewed    Boolean   @default(false)
+  importBatch String? // Track which PDF import batch this belongs to
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
